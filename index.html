@@ -1816,7 +1816,7 @@ function coachRender(pending){
       +(a.state?'':`<div style="margin-top:8px"><button class="btn s ${del?'bad':'ok'}" onclick="coachConfirm(${mi},${ai})">${del?'Delete':'Save'}</button> <button class="btn s alt" onclick="coachCancel(${mi},${ai})">Cancel</button></div>`)
       +(a.state==='saved'&&a.undo?`<div style="margin-top:8px"><button class="btn s alt" onclick="coachUndo(${mi},${ai})">Undo</button></div>`:'')+'</div>'}).join('');
   const src=m=>(m.sources&&m.sources.length)?`<div class="sub" style="margin:2px 0 8px;max-width:92%">\u{1F310} Searched the web. Sources: ${m.sources.filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||s.url)}</a>`).join(' · ')}</div>`:'';
-  o.innerHTML=COACH_CHAT.map((m,mi)=>bub(m)+(m.role==='user'?'':'<div style="margin-left:45px">'+src(m)+acts(m,mi)+'</div>')).join('')+(pending?'<div class="sub" style="margin:8px 0">Thinking...</div>':'')
+  o.innerHTML=COACH_CHAT.map((m,mi)=>bub(m)+(m.role==='user'?'':'<div style="margin-left:45px">'+src(m)+acts(m,mi)+'</div>')).join('')+(pending?'<div id="coachThink" class="sub" style="margin:8px 0">Thinking...</div>':'')
     +(COACH_CHAT.length?'<div style="margin-top:8px"><a href="#" class="sub" onclick="coachNew();return false">New chat</a> <span class="sub">'+(syncCfg()?'· synced across your devices':'· saved on this device only. <a href="#" onclick="go(&quot;chats&quot;);return false">Turn on sync</a> to use it on any device')+'</span></div>':'');
   chatsSave();coachHist();coachFileKick();
   if(pending||COACH_CHAT.length){const f=document.getElementById('coachForm');(f||o).scrollIntoView({block:'end',behavior:'smooth'})}
@@ -1863,9 +1863,27 @@ function coachConfirm(mi,ai){
   a.state='saved';a.note=`${fmtS(a.date)} now has ${qTot(l)} questions in total.`+(qTot(l)>200?' That is over the 200 a day cap.':'');
   coachRender();
 }
-async function coachAI(q,att){
+function coachLiveUpdate(text){
+  const o=document.getElementById('coachOut');if(!o)return;
+  let el=document.getElementById('coachLive');
+  if(!el){const th=document.getElementById('coachThink');if(th)th.remove();
+    o.insertAdjacentHTML('beforeend','<div id="coachLive" style="margin:8px 0;display:flex;gap:9px;align-items:flex-start"><img src="dxa-ai.png" alt="DXA AI" width="36" height="36" style="width:36px;height:36px;border-radius:50%;flex:none;margin-top:2px;background:#000"><div style="min-width:0;max-width:calc(100% - 46px)"><div class="lvt" style="background:var(--card2,rgba(127,127,127,.12));padding:10px 14px;border-radius:14px 14px 14px 3px;line-height:1.65"></div></div></div>');
+    el=document.getElementById('coachLive')}
+  clearTimeout(coachLiveUpdate.t);
+  const paint=()=>{const t=el.querySelector('.lvt');if(t){t.innerHTML=mdLite(text)+'<span class="sub"> \u258D</span>';const near=innerHeight+scrollY>document.documentElement.scrollHeight-220;if(near)scrollTo(0,document.documentElement.scrollHeight)}};
+  if(!coachLiveUpdate.last||Date.now()-coachLiveUpdate.last>60){coachLiveUpdate.last=Date.now();paint()}else coachLiveUpdate.t=setTimeout(paint,60);
+}
+async function coachAI(q,att,onText){
   const hist=COACH_CHAT.filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
-  const r=await fetch(COACH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,history:hist,facts:coachSummary(),today:today(),appData:dataDump(),attachments:(att||[]).map(a=>({media_type:a.media_type,data:a.data}))})});
+  const r=await fetch(COACH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,history:hist,facts:coachSummary(),today:today(),appData:dataDump(),stream:!!onText,attachments:(att||[]).map(a=>({media_type:a.media_type,data:a.data}))})});
+  if(r.ok&&onText&&/event-stream/.test(r.headers.get('content-type')||'')&&r.body){
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin=null;
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,i);buf=buf.slice(i+2);if(!ev.startsWith('data: '))continue;let j;try{j=JSON.parse(ev.slice(6))}catch(e){continue}
+        if(j.t!=null)onText(j.t);else if(j.done)fin=j.done;else if(j.error)throw new Error(j.error)}}
+    if(!fin)throw new Error('The answer was cut off. Please try again.');
+    return fin;
+  }
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'DXA AI is not available right now.');
   return j;
@@ -1882,7 +1900,7 @@ async function coachText(e){
     if(!q)q='Please read the attached file(s) and help me with them.';
     const inp=document.getElementById('coachQ');
     coachRender(true,COACH_CHAT.push({role:'user',content:q+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'')}));if(inp)inp.value='';
-    COACH_BUSY=true;try{const a=await coachAI(q,att);try{lcFixActions(a)}catch(e){}COACH_CHAT.push({role:'assistant',content:a.answer,actions:a.actions||[],sources:(a.sources||[]).slice(0,6)});
+    COACH_BUSY=true;let LIVE='';try{const a=await coachAI(q,att,t=>{LIVE+=t;coachLiveUpdate(LIVE)});try{lcFixActions(a)}catch(e){}COACH_CHAT.push({role:'assistant',content:a.answer,actions:a.actions||[],sources:(a.sources||[]).slice(0,6)});
       if(autoOn()&&!att.length&&!a.webUsed){const mi=COACH_CHAT.length-1;(a.actions||[]).forEach((x,ai)=>{if(['log_questions','delete_questions','edit_data'].includes(x.type))coachConfirm(mi,ai)})}
       coachRender();return}
     catch(err){COACH_CHAT.push({role:'assistant',error:true,content:err.message+' Here is the rule-based answer instead:'});coachRender();out.insertAdjacentHTML('afterbegin','');out.insertAdjacentHTML('beforeend','<div style="margin-top:8px">'+coachRule(q)+'</div>');return}finally{COACH_BUSY=false}
