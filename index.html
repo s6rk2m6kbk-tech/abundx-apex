@@ -418,7 +418,7 @@ function png(id){const a=document.createElement('a');a.download=id+'.png';a.href
 const COL={coaching:'#b388ff',pager:'#5aa9ff',textbook:'#ffb020',pyq:'#3ddc97'};
 
 /* ---------- shell ---------- */
-const VIEWS={dashboard:['Dashboard',vDash],sync:['Sign in',vSyncGo],summary:['Today',vSummary],coach:['DXA AI',vCoach],chats:['Chat History',vChats],player:['Player',vPlayer],today:['Daily Goals',vToday],log:['Daily Log',vLog],mocks:['Mock Tests',vMocks],papers:['Test Papers',vPapers],backlog:['Backlog',vBacklog],weak:['Weak Topics',vWeak],doubts:['Doubts',vDoubts],commit:['Commitments',vCommit],goals:['Goals',vGoals],workload:['Workload',vWorkload],reality:['Reality Check',vReality],recovery:['Recovery',vRecovery],timeline:['Timeline',vTimeline],memory:['Memory',vMemory],prod:['Productivity',vProd],calc:['Calculator',vCalc],analytics:['Analytics',vAnalytics],resources:['Resources',vResources],reports:['Reports',vReports],settings:['Settings',vSettings]};
+const VIEWS={dashboard:['Dashboard',vDash],sync:['Sign in',vSyncGo],summary:['Today',vSummary],coach:['DXA AI',vCoach],chats:['Chat History',vChats],player:['Player',vPlayer],today:['Daily Goals',vToday],log:['Daily Log',vLog],mocks:['Mock Tests',vMocks],papers:['Test Papers',vPapers],backlog:['Backlog',vBacklog],weak:['Weak Topics',vWeak],doubts:['Doubts',vDoubts],lectures:['Lectures',vLectures],commit:['Commitments',vCommit],goals:['Goals',vGoals],workload:['Workload',vWorkload],reality:['Reality Check',vReality],recovery:['Recovery',vRecovery],timeline:['Timeline',vTimeline],memory:['Memory',vMemory],prod:['Productivity',vProd],calc:['Calculator',vCalc],analytics:['Analytics',vAnalytics],resources:['Resources',vResources],reports:['Reports',vReports],settings:['Settings',vSettings]};
 let view=(location.hash||'#dashboard').slice(1);if(!VIEWS[view])view='dashboard';
 function go(x){mockView=null;view=x;location.hash=x;render()}
 function render(){
@@ -1636,7 +1636,7 @@ function opsApply(ops){
 }
 function viewErrs(){
   window.__VE=true;const keep=view,errs={};
-  for(const v of ['dashboard','summary','today','log','mocks','backlog','weak','doubts','commit','goals','workload','reality','recovery','timeline','memory','prod','calc','analytics','reports','settings']){
+  for(const v of ['dashboard','summary','today','log','mocks','backlog','weak','doubts','lectures','commit','goals','workload','reality','recovery','timeline','memory','prod','calc','analytics','reports','settings']){
     if(!VIEWS[v])continue;view=v;try{$('#app').innerHTML='';VIEWS[v][1]()}catch(e){errs[v]=e.message}
     Object.values(CH).forEach(c=>{try{c.destroy()}catch(e){}});CH={};
   }
@@ -3070,6 +3070,84 @@ function vPlayer(){
   PL_AU.onerror=()=>{const e=document.getElementById('plCur');if(e)e.textContent='Could not load this audio.'};
   plUi();
 }
+
+
+/* ---------- LECTURES: how many lectures each chapter has, and how many you have watched (S.lectures) ---------- */
+const LC_SUBJ=['Math','Physics','Organic Chemistry','Inorganic Chemistry','Physical Chemistry'];
+const LC_NAME={Math:'Maths',Physics:'Physics','Organic Chemistry':'Organic Chemistry','Inorganic Chemistry':'Inorganic Chemistry','Physical Chemistry':'Physical Chemistry'};
+const LC_COL={Math:'#3ddc97',Physics:'#5aa9ff','Organic Chemistry':'#ffb020','Inorganic Chemistry':'#ff8a65','Physical Chemistry':'#f6d365'};
+const LC_SEED={
+ Math:[['Class 11',['Sets, Relations and Functions','Trigonometric Ratios and Identities','Trigonometric Equations','Complex Numbers','Quadratic Equations','Linear Inequalities','Permutations and Combinations','Binomial Theorem','Sequences and Series','Straight Lines','Circles','Parabola','Ellipse','Hyperbola','Limits','Statistics','Mathematical Reasoning']],['Class 12',['Matrices','Determinants','Inverse Trigonometric Functions','Continuity and Differentiability','Application of Derivatives','Indefinite Integrals','Definite Integrals','Area Under Curves','Differential Equations','Vectors','3D Geometry','Probability']]],
+ Physics:[['Class 11',['Units and Measurements','Kinematics','Laws of Motion','Work, Energy and Power','Centre of Mass and Collisions','Rotational Motion','Gravitation','Properties of Solids','Properties of Fluids','Thermal Properties of Matter','Thermodynamics','Kinetic Theory of Gases','Oscillations (SHM)','Waves']],['Class 12',['Electrostatics','Capacitance','Current Electricity','Magnetic Effects of Current','Magnetism and Matter','Electromagnetic Induction','Alternating Current','Electromagnetic Waves','Ray Optics','Wave Optics','Dual Nature of Matter','Atoms','Nuclei','Semiconductors']]],
+ 'Organic Chemistry':[['Class 11',['IUPAC Nomenclature and Isomerism','General Organic Chemistry','Hydrocarbons (Alkanes, Alkenes, Alkynes)','Aromatic Hydrocarbons']],['Class 12',['Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes and Ketones','Carboxylic Acids','Amines','Biomolecules','Polymers','Chemistry in Everyday Life']]],
+ 'Inorganic Chemistry':[['Class 11',['Periodic Table and Periodicity','Chemical Bonding','Hydrogen','s-Block Elements','p-Block (Groups 13 and 14)','Environmental Chemistry']],['Class 12',['p-Block (Groups 15 to 18)','d and f Block Elements','Coordination Compounds','Metallurgy','Qualitative Analysis']]],
+ 'Physical Chemistry':[['Class 11',['Some Basic Concepts (Mole Concept)','Atomic Structure','States of Matter (Gases)','Chemical Thermodynamics','Chemical Equilibrium','Ionic Equilibrium','Redox Reactions']],['Class 12',['Solutions','Electrochemistry','Chemical Kinetics','Solid State','Surface Chemistry']]]};
+let lcF={cls:'',q:'',hide:false},lcEdit=null;
+const lcList=()=>Array.isArray(S.lectures)?S.lectures:(S.lectures=[]);
+const lcNewId=()=>'LC'+String(lcList().reduce((m,x)=>Math.max(m,+String(x.id).slice(2)||0),0)+1).padStart(3,'0');
+const lcPct=x=>x.total>0?Math.min(100,Math.round(x.done/x.total*100)):0;
+const lcN=v=>Math.max(0,Math.min(9999,Math.floor(+v||0)));
+function lcSeed(){
+  if(S.lecSeeded||lcList().length)return;S.lecSeeded=true;let n=0;
+  LC_SUBJ.forEach(sj=>LC_SEED[sj].forEach(([cls,names])=>names.forEach(ch=>lcList().push({id:'LC'+String(++n).padStart(3,'0'),subject:sj,cls,chapter:ch,total:0,done:0,notes:''}))));
+  if(!window.__VE)save();
+}
+function lcFiltered(){
+  const q=(lcF.q||'').trim().toLowerCase();
+  return lcList().filter(x=>(!lcF.cls||x.cls===lcF.cls)&&!(lcF.hide&&x.total>0&&x.done>=x.total)&&(!q||[x.chapter,x.subject,x.notes].some(t=>String(t||'').toLowerCase().includes(q))));
+}
+function lcRow(x){
+  const p=lcPct(x),inp=(k,v)=>`<input type="number" min="0" max="9999" value="${v}" style="width:68px" onchange="lcSet('${x.id}','${k}',this.value)" aria-label="${k==='done'?'Lectures done':'Total lectures'} for ${esc(x.chapter)}">`;
+  return `<tr><td style="min-width:150px"><b>${esc(x.chapter)}</b><div class="sub">${esc(x.cls)}${x.notes?' \u00b7 '+esc(x.notes):''}</div></td>
+   <td style="white-space:nowrap">${inp('done',x.done)} <span class="sub">of</span> ${inp('total',x.total)}</td>
+   <td style="min-width:90px">${x.total>0?`<div class="bar" style="margin:4px 0"><i style="width:${p}%;background:${LC_COL[x.subject]||'var(--tx)'}"></i></div><div class="sub">${p}% \u00b7 ${Math.max(0,x.total-x.done)} left</div>`:'<div class="sub">Set the total</div>'}</td>
+   <td style="white-space:nowrap"><button class="btn s ok" onclick="lcStep('${x.id}',1)" aria-label="One more lecture done">+1</button> <button class="btn s alt" onclick="lcStep('${x.id}',-1)" aria-label="One less lecture done">\u22121</button> <button class="btn s alt" onclick="lcEdit='${x.id}';vLectures();scrollTo(0,0)">Edit</button> <button class="btn s alt" onclick="lcDup('${x.id}')">Duplicate</button> <button class="btn s bad" onclick="lcDel('${x.id}')" aria-label="Delete ${esc(x.chapter)}">\u00d7</button></td></tr>`;
+}
+function lcListHtml(){
+  const L=lcFiltered();
+  return LC_SUBJ.map(sj=>{
+    const all=lcList().filter(x=>x.subject===sj),A=L.filter(x=>x.subject===sj),tot=sum(all.map(x=>x.total)),dn=sum(all.map(x=>Math.min(x.done,x.total||x.done))),p=tot?Math.round(Math.min(100,dn/tot*100)):0;
+    return `<div class="card"><h3 style="color:${LC_COL[sj]}">${esc(LC_NAME[sj])} <span class="sub">\u00b7 ${all.length} chapters</span></h3>
+     <div class="sub">${dn} of ${tot} lectures done${tot?' ('+p+'%)':''} \u00b7 ${Math.max(0,tot-dn)} left</div><div class="bar" style="margin:8px 0 12px"><i style="width:${p}%;background:${LC_COL[sj]}"></i></div>
+     ${A.length?`<div class="tw"><table><tr><th>Chapter</th><th>Lectures done / total</th><th>Progress</th><th></th></tr>${A.map(lcRow).join('')}</table></div>`:'<div class="sub">No chapters match. Add one above, or change the filters.</div>'}</div>`}).join('');
+}
+function lcStatsHtml(){
+  const L=lcList(),tot=sum(L.map(x=>x.total)),dn=sum(L.map(x=>x.total?Math.min(x.done,x.total):x.done)),h=+(S.settings&&S.settings.lecH)||1.5,left=Math.max(0,tot-dn);
+  return `<div class="grid"><div class="card"><div class="sub">Total lectures</div><div class="big">${tot}</div></div><div class="card"><div class="sub">Done</div><div class="big ok">${dn}</div></div><div class="card"><div class="sub">Left</div><div class="big ${left?'bad':''}">${left}</div></div><div class="card"><div class="sub">Progress</div><div class="big">${tot?Math.round(dn/tot*100):0}%</div></div></div>
+   <div class="card"><div class="row"><div><label for="lcH">Average length of a lecture (hours)</label><input id="lcH" type="number" min="0.25" max="6" step="0.25" value="${h}" onchange="lcHours(this.value)"></div><div style="grid-column:span 3;align-self:end" class="sub">About <b>${r1(left*h)} hours</b> of lectures left at ${h} h each.</div></div></div>`;
+}
+function vLectures(){
+  lcSeed();const L=lcList(),e0=lcEdit?L.find(x=>x.id===lcEdit)||{}:{};
+  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const chip=(v,l)=>`<button class="btn s ${lcF.cls===v?'ok':'alt'}" onclick="lcF.cls='${v}';vLectures()">${l}</button>`;
+  $('#app').innerHTML=`<h2>Lectures</h2>
+  <div class="sub" style="margin-bottom:12px">How many lectures each chapter has and how many you have finished, for Maths, Physics, Organic, Inorganic and Physical Chemistry. Type the total lectures for a chapter once, then tap +1 after each lecture. You can also tell DXA AI: "Circle has 12 lectures and I finished 5", "add 3 lectures done in Thermodynamics", "add a chapter Vectors in Physics with 8 lectures".</div>
+  <div id="lcStats">${lcStatsHtml()}</div>
+  ${L.length?gCard('Lectures by subject','Done and left.',cv('lc1',230)):''}
+  <div class="card"><h3>${lcEdit?'Edit chapter':'Add a chapter'}</h3><form onsubmit="lcSave(event)">
+   <div class="row"><div><label>Subject</label>${sel('lcs',LC_SUBJ.map(x=>[x,LC_NAME[x]]),e0.subject||LC_SUBJ[0])}</div><div><label>Class</label>${sel('lcc',[['Class 11','Class 11'],['Class 12','Class 12']],e0.cls||'Class 11')}</div><div style="grid-column:span 2"><label>Chapter</label><input id="lcn" required maxlength="100" value="${esc(e0.chapter||'')}" placeholder="e.g. Rotational Motion"></div></div>
+   <div class="row"><div><label>Total lectures</label><input id="lct" type="number" min="0" max="9999" value="${e0.total??0}"></div><div><label>Lectures done</label><input id="lcd" type="number" min="0" max="9999" value="${e0.done??0}"></div><div style="grid-column:span 2"><label>Note (optional)</label><input id="lcx" value="${esc(e0.notes||'')}" placeholder="e.g. teacher, batch, playlist"></div></div>
+   <button class="btn ok">${lcEdit?'Update':'Add chapter'}</button> ${lcEdit?'<button type="button" class="btn alt" onclick="lcEdit=null;vLectures()">Cancel</button>':''}</form></div>
+  <div class="card"><div style="margin-bottom:6px"><span class="sub">Class:</span> ${chip('','All')} ${chip('Class 11','Class 11')} ${chip('Class 12','Class 12')}</div>
+   <div class="row"><div style="grid-column:span 3"><label for="lcq">Search</label><input id="lcq" type="search" value="${esc(lcF.q)}" placeholder="Search chapters..." oninput="lcF.q=this.value;document.getElementById('lcList').innerHTML=lcListHtml()"></div>
+    <div style="align-self:end"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${lcF.hide?'checked':''} onchange="lcF.hide=this.checked;vLectures()"> Hide finished</label></div></div></div>
+  <div id="lcList">${lcListHtml()}</div>`;
+  if(L.length){const rows=LC_SUBJ.map(sj=>{const a=L.filter(x=>x.subject===sj),t=sum(a.map(x=>x.total)),d=sum(a.map(x=>x.total?Math.min(x.done,x.total):x.done));return {sj,d,left:Math.max(0,t-d)}});
+    mk('lc1',{type:'bar',data:{labels:rows.map(r=>LC_NAME[r.sj]),datasets:[{label:'Done',data:rows.map(r=>r.d),backgroundColor:GC.ok},{label:'Left',data:rows.map(r=>r.left),backgroundColor:GC.mut}]},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,title:{display:true,text:'lectures'}}},plugins:{legend:{position:'bottom'}}}})}
+}
+function lcRefresh(){const a=document.getElementById('lcList');if(a)a.innerHTML=lcListHtml();const b=document.getElementById('lcStats');if(b)b.innerHTML=lcStatsHtml()}
+function lcSet(id,k,v){const x=lcList().find(y=>y.id===id);if(!x)return;x[k]=lcN(v);if(x.done>x.total)x.total=x.done;save();vLectures()}
+function lcStep(id,d){const x=lcList().find(y=>y.id===id);if(!x)return;x.done=Math.max(0,x.done+d);if(x.done>x.total)x.total=x.done;save();vLectures()}
+function lcHours(v){S.settings.lecH=Math.max(0.25,Math.min(6,+v||1.5));save();lcRefresh()}
+function lcSave(e){
+  e.preventDefault();const g=id=>document.getElementById(id).value.trim(),o={subject:g('lcs'),cls:g('lcc'),chapter:g('lcn'),total:lcN(g('lct')),done:lcN(g('lcd')),notes:g('lcx')};
+  if(!o.chapter)return;if(o.done>o.total)o.total=o.done;
+  const old=lcEdit?lcList().find(x=>x.id===lcEdit):null;
+  if(old)Object.assign(old,o);else lcList().push({id:lcNewId(),...o});
+  lcEdit=null;save();vLectures();
+}
+function lcDup(id){const x=lcList().find(y=>y.id===id);if(!x)return;lcList().push({...x,id:lcNewId(),chapter:x.chapter+' (copy)',done:0});save();vLectures()}
+function lcDel(id){const x=lcList().find(y=>y.id===id);if(!x||!confirm('Delete "'+x.chapter+'" and its lecture count?'))return;S.lectures=lcList().filter(y=>y.id!==id);save();vLectures()}
 
 /* ---------- WORKLOAD BALANCER ---------- */
 let wlHours=null,wlWhat={from:'',to:'',h:1};
