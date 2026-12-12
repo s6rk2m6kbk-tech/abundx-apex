@@ -418,7 +418,7 @@ function png(id){const a=document.createElement('a');a.download=id+'.png';a.href
 const COL={coaching:'#b388ff',pager:'#5aa9ff',textbook:'#ffb020',pyq:'#3ddc97'};
 
 /* ---------- shell ---------- */
-const VIEWS={dashboard:['Dashboard',vDash],sync:['Sign in',vSyncGo],summary:['Today',vSummary],coach:['DXA AI',vCoach],chats:['Chat History',vChats],player:['Player',vPlayer],today:['Daily Goals',vToday],log:['Daily Log',vLog],mocks:['Mock Tests',vMocks],papers:['Test Papers',vPapers],backlog:['Backlog',vBacklog],weak:['Weak Topics',vWeak],doubts:['Doubts',vDoubts],lectures:['Lectures',vLectures],commit:['Commitments',vCommit],goals:['Goals',vGoals],workload:['Workload',vWorkload],reality:['Reality Check',vReality],recovery:['Recovery',vRecovery],timeline:['Timeline',vTimeline],memory:['Memory',vMemory],prod:['Productivity',vProd],calc:['Calculator',vCalc],analytics:['Analytics',vAnalytics],resources:['Resources',vResources],reports:['Reports',vReports],settings:['Settings',vSettings]};
+const VIEWS={dashboard:['Dashboard',vDash],sync:['Sign in',vSyncGo],summary:['Today',vSummary],coach:['DXA AI',vCoach],chats:['Chat History',vChats],player:['Player',vPlayer],today:['Daily Goals',vToday],log:['Daily Log',vLog],mocks:['Mock Tests',vMocks],papers:['Test Papers',vPapers],backlog:['Backlog',vBacklog],weak:['Weak Topics',vWeak],doubts:['Doubts',vDoubts],lectures11:['Class 11 Lectures',()=>vLectures('Class 11')],lectures12:['Class 12 Lectures',()=>vLectures('Class 12')],commit:['Commitments',vCommit],goals:['Goals',vGoals],workload:['Workload',vWorkload],reality:['Reality Check',vReality],recovery:['Recovery',vRecovery],timeline:['Timeline',vTimeline],memory:['Memory',vMemory],prod:['Productivity',vProd],calc:['Calculator',vCalc],analytics:['Analytics',vAnalytics],resources:['Resources',vResources],reports:['Reports',vReports],settings:['Settings',vSettings]};
 let view=(location.hash||'#dashboard').slice(1);if(!VIEWS[view])view='dashboard';
 function go(x){mockView=null;view=x;location.hash=x;render()}
 function render(){
@@ -1636,7 +1636,7 @@ function opsApply(ops){
 }
 function viewErrs(){
   window.__VE=true;const keep=view,errs={};
-  for(const v of ['dashboard','summary','today','log','mocks','backlog','weak','doubts','lectures','commit','goals','workload','reality','recovery','timeline','memory','prod','calc','analytics','reports','settings']){
+  for(const v of ['dashboard','summary','today','log','mocks','backlog','weak','doubts','lectures11','lectures12','commit','goals','workload','reality','recovery','timeline','memory','prod','calc','analytics','reports','settings']){
     if(!VIEWS[v])continue;view=v;try{$('#app').innerHTML='';VIEWS[v][1]()}catch(e){errs[v]=e.message}
     Object.values(CH).forEach(c=>{try{c.destroy()}catch(e){}});CH={};
   }
@@ -3083,7 +3083,158 @@ const LC_SEED={
  'Inorganic Chemistry':[['Class 11',['Periodic Table and Periodicity','Chemical Bonding','Hydrogen','s-Block Elements','p-Block (Groups 13 and 14)','Environmental Chemistry']],['Class 12',['p-Block (Groups 15 to 18)','d and f Block Elements','Coordination Compounds','Metallurgy','Qualitative Analysis']]],
  'Physical Chemistry':[['Class 11',['Some Basic Concepts (Mole Concept)','Atomic Structure','States of Matter (Gases)','Chemical Thermodynamics','Chemical Equilibrium','Ionic Equilibrium','Redox Reactions']],['Class 12',['Solutions','Electrochemistry','Chemical Kinetics','Solid State','Surface Chemistry']]]};
 // Lecture lists you paste in are matched to a chapter by name; these names mean the same chapter.
-const LC_ALIAS=[['moleconcept','somebasicconceptsmoleconcept','somebasicconcepts'],['gaseousstate','statesofmattergases','gaseousstates'],['unitsdimensions','unitsandmeasurements','unitsanddimensions'],['newtonslawsofmotionnlm','newtonslawsofmotion','lawsofmotion','nlm'],['workpowerandenergy','workenergyandpower'],['centreofmass','centreofmassandcollisions'],['fluidmechanics','propertiesoffluids'],['simpleharmonicmotionshm','oscillationsshm','simpleharmonicmotion','shm'],['elasticity','propertiesofsolids'],['periodictable','periodictableandperiodicity'],['nomenclature','iupacnomenclatureandisomerism','iupacnomenclature'],['generalorganicchemistrygoc','generalorganicchemistry','goc']];
+const LC_ALIAS=[['moleconcept','somebasicconceptsmoleconcept','somebasicconcepts'],['gaseousstate','statesofmattergases','gaseousstates'],['unitsdimensions','unitsandmeasurements','unitsanddimensions'],['newtonslawsofmotionnlm','newtonslawsofmotion','lawsofmotion','nlm'],['workpowerandenergy','workenergyandpower'],['centreofmass','centreofmassandcollisions'],['fluidmechanics','propertiesoffluids'],['simpleharmonicmotionshm','oscillationsshm','simpleharmonicmotion','shm'],['elasticity','propertiesofsolids'],['periodictable','periodictableandperiodicity'],['nomenclature','iupacnomenclatureandisomerism','iupacnomenclature'],['generalorganicchemistrygoc','generalorganicchemistry','goc'],['sets','setsrelationsandfunctions'],['trigonometry','trigonometricratiosandidentities'],['permutationandcombination','permutationsandcombinations'],['sequenceseries','sequencesandseries'],['straightline','straightlines'],['circle','circles']];
+const LC_MA_TEXT=`Mathematics — GB Sir
+Basic Maths — 12 lectures
+
+1. L-01 — Introduction
+2. L-02 — Algebraic Identities
+3. L-03 — Number System, Factorial
+4. L-04 — Basic Maths & Prime Numbers
+5. L-05 — Co-prime, Twin Prime
+6. L-06 — HCF & LCM, Question Practice
+7. L-07 — Remainder Theorem, Question Practice
+8. L-08 — Remainder Theorem
+9. L-09 — Factorization
+10. L-10 — DPP Discussion
+11. L-11 — Inequality
+12. L-12 — Inequality, Ratios Properties
+
+Sets — 3 lectures
+
+1. L-01 — Sets, Types of Sets and Their Representation
+2. L-02 — Formula
+3. L-03 — Questions of Sets
+
+Logarithm — 6 lectures
+
+1. L-01 — Basic Theorem
+2. L-02 — Prilepko Questions
+3. L-03 — Prilepko Questions
+4. L-04 — Basic Change Theorem
+5. L-05 — Prime Factorization, Trichotomy
+6. L-06 — Characteristic and Mantissa
+
+Quadratic Equations — 16 lectures
+
+1. L-01 — Quadratic Based Questions
+2. L-02 — Quadratic Graph
+3. L-03 — Role of D, C
+4. L-04 — Nature of Roots
+5. L-05 — Various Questions
+6. L-06 — Important Question
+7. L-07 — Practice Questions
+8. L-08 — Funda 1, 2, 3
+9. L-09 — Questions of Function Positive or Negative
+10. L-10 — Range and New Quadratic Equation
+11. L-11 — Rational/Rational
+12. L-12 — Range of Rational/Rational
+13. L-13 — Common Roots
+14. L-14 — Newton’s Formula
+15. L-15 — Location of Roots
+16. L-16 — Cubic Equation and Biquadratic Equation
+
+Trigonometry — 12 lectures
+
+1. L-01 — Basic
+2. L-02 — Reduction Formula
+3. L-03 — Complementary/Supplementary Angles
+4. L-04 — Aadhe se Kam-Jyada
+5. L-05 — Sin A+B, Cos A+B Formula
+6. L-06 — Sum to Product and Product to Sum
+7. L-07 — SI, Loney and Basic Questions
+8. L-08 — Multiple Angles
+9. L-09 — Good Questions Till Lecture
+10. L-10 — Graphs and Identities
+11. L-11 — Conditional Identities, Range of Trigonometry Expression Type-1, 2 & 3
+12. L-12 — Problems, Range of Trigonometry Expression Type-4, Summation of Sine and Cosine Series
+
+Sequence & Series — 13 lectures
+
+1. L-01 — Sequence, Basic of AP
+2. L-02 — Problem on AP, Basic Properties of AP, Number of Common Term of AP
+3. L-03 — Question Discussion, Sum of Special Series
+4. L-04 — AP Good Questions
+5. L-05 — Arithmetic Mean & Questions, Practice
+6. L-06 — GP Basic
+7. L-07 — Sum of n Terms of GP
+8. L-08 — Sum of n Terms of Series
+9. L-09 — Geometric Mean & A.G.P.
+10. L-10 — HP, HM and Relation Between AM, HM & GM
+11. L-11 — Miscellaneous Series & Difference Method
+12. L-12 — Sum of Series When Difference of Consecutive Terms Forms AP or GP
+13. L-13 — Question Practice
+
+Trigonometric Equations — 6 lectures
+
+1. L-01 — Trigonometric Identities
+2. L-02 — General Solution of Trigonometric Equation, Method of Trigonometric Equation
+3. L-03 — Solving Method for Trigonometric Equation
+4. L-04 — Solving Method for Trigonometric Equation Part-2
+5. L-05 — Method 3 & 4
+6. L-06 — Solving Method 5
+
+Binomial Theorem — 14 lectures
+
+1. L-01 — Question Practice
+2. L-02 — Binomial Coefficient & Binomial Theorem Formulas
+3. L-03 — Represent (a+x)ⁿ in Sigma, Sum of Binomial Coefficient & Middle Term
+4. L-04 — Total Number of Terms & Greatest Binomial Coefficient
+5. L-05 — Some Important Problems
+6. L-06 — Discussion
+7. L-07 — Find Highest Degree, Number of Terms, Integral & Fraction Part
+8. L-08 — When Two Consecutive Terms Are in A.P. & Rational and Irrational Terms
+9. L-09 — Remainder Problems
+10. L-10 — Properties of Binomial Coefficient
+11. L-11 — Binomial Coefficient Based Question
+12. L-12 — Binomial Coefficient 2
+13. L-13 — Product of Binomial Coefficient
+14. L-14 — Multinomial Theorem & Binomial Theorem for Any Index
+
+Permutation and Combination — 7 lectures
+
+1. L-01 — Introduction & Fundamental Principle of Continuity
+2. L-02 — DPP Discussion, Palindrome Problems & Dictionary Problems
+3. L-03 — CPS-2 & Notion of Factorial
+4. L-04 — Permutation Arrangement & GAP Method
+5. L-05 — Morse Telegraph, Geometrical Problems & Number of Permutation
+6. L-06 — CPS-2, Dada Ji Problem & Boat Problems
+7. L-07 — Arrangement or Formation of Group
+
+Straight Line — 13 lectures
+
+1. L-01 — O-1 (Q-13-19) Basic
+2. L-02 — Geometrical Figure & Questions
+3. L-03 — Section Formula
+4. L-04 — (title not listed)
+5. L-05 — Questions Based on Centre
+6. L-06 — Area of Triangle and Area of Parallelogram
+7. L-07 — Area of Triangle and Area of Parallelogram
+8. L-08 — Locus and Rotational Transformation
+9. L-09 — Different Forms of Lines
+10. L-10 — Various Questions
+11. L-11 — Parallel Lines, Perpendicular Lines, Angle Between Lines
+12. L-12 — Parametric Equation, Concurrency of Line Family of Line
+13. L-13 — Converse of Family of Line, Angle Bisector Pair of Straight Lines
+
+Circle — 12 lectures
+
+1. L-01 — Basics of Circle
+2. L-02 — Different Questions
+3. L-03 — Questions Based on Circle
+4. L-04 — Diametric for Intercepts
+5. L-05 — Diametric for Intercepts
+6. L-06 — Parametric Coordinate, Maximum, Minimum Distance
+7. L-07 — Line and Circle, Length of Chord
+8. L-08 — Tangent, Normal, Circumcircle
+9. L-09 — Director Circle, Equation of Chord of Contact
+10. L-10 — Mid Point Chord Position of Two Circles
+11. L-11 — Mid Point Chord Position of Two Circles
+12. L-12 — Radical Axis and Centre
+
+Statistics — 1 lecture
+
+1. L-01 — Mean, W.T. Mean`;
 const LC_IN_TEXT=`Inorganic Chemistry — VJ Sir
 General Chemistry — 9 lectures
 
@@ -3441,7 +3592,7 @@ Gaseous State — 12 lectures
 10. L-10 — Molecular Collisions in Gas
 11. L-11 — Sheet Discussion
 12. L-12 — Sheet Discussion`;
-let lcF={cls:'',q:'',hide:false},lcEdit=null,lcOpen={};
+let lcF={q:'',hide:false},LC_CLS='Class 11',lcEdit=null,lcOpen={};
 const lcList=()=>{const L=Array.isArray(S.lectures)?S.lectures:(S.lectures=[]);L.forEach(x=>{if(Array.isArray(x.lec)&&x.lec.length){x.total=x.lec.length;x.done=x.lec.filter(l=>l.done).length}});return L};
 const lcNewId=()=>'LC'+String(lcList().reduce((m,x)=>Math.max(m,+String(x.id).slice(2)||0),0)+1).padStart(3,'0');
 const lcPct=x=>x.total>0?Math.min(100,Math.round(x.done/x.total*100)):0;
@@ -3454,6 +3605,7 @@ function lcSeed(){
   if(!S.lecSeeded&&!lcList().length){S.lecSeeded=true;let n=0;
     LC_SUBJ.forEach(sj=>LC_SEED[sj].forEach(([cls,names])=>names.forEach(ch=>lcList().push({id:'LC'+String(++n).padStart(3,'0'),subject:sj,cls,chapter:ch,total:0,done:0,notes:''}))));
     if(!window.__VE)save()}
+  if(!S.lecMa1){S.lecMa1=true;lcImportAll(LC_MA_TEXT,{cls:'Class 11'},true);if(!window.__VE)save()}
   if(!S.lecIn1){S.lecIn1=true;lcImportAll(LC_IN_TEXT+'\n\n'+LC_OR_TEXT,{cls:'Class 11'},true);if(!window.__VE)save()}
   if(!S.lecPh1){S.lecPh1=true;lcImportText(LC_PH_TEXT,{subject:'Physics',cls:'Class 11',book:'PKR Sir'},true);if(!window.__VE)save()}
   if(!S.lecPC1){S.lecPC1=true;lcImportText(LC_PC_TEXT,{subject:'Physical Chemistry',cls:'Class 11',book:'N. Awasthi'},true);if(!window.__VE)save()}
@@ -3501,7 +3653,7 @@ function lcImportAll(text,opt,quiet){
 }
 function lcFiltered(){
   const q=(lcF.q||'').trim().toLowerCase();
-  return lcList().filter(x=>(!lcF.cls||x.cls===lcF.cls)&&!(lcF.hide&&x.total>0&&x.done>=x.total)&&(!q||[x.chapter,x.subject,x.notes,x.book,...(x.lec||[]).map(l=>l.t)].some(t=>String(t||'').toLowerCase().includes(q))));
+  return lcList().filter(x=>x.cls===LC_CLS&&!(lcF.hide&&x.total>0&&x.done>=x.total)&&(!q||[x.chapter,x.subject,x.notes,x.book,...(x.lec||[]).map(l=>l.t)].some(t=>String(t||'').toLowerCase().includes(q))));
 }
 function lcRow(x){
   const p=lcPct(x),has=Array.isArray(x.lec)&&x.lec.length,open=!!lcOpen[x.id],inp=(k,v)=>`<input type="number" min="0" max="9999" value="${v}" style="width:68px" onchange="lcSet('${x.id}','${k}',this.value)" aria-label="${k==='done'?'Lectures done':'Total lectures'} for ${esc(x.chapter)}">`;
@@ -3516,43 +3668,44 @@ function lcRow(x){
 function lcListHtml(){
   const L=lcFiltered();
   return LC_SUBJ.map(sj=>{
-    const all=lcList().filter(x=>x.subject===sj),A=L.filter(x=>x.subject===sj),tot=sum(all.map(x=>x.total)),dn=sum(all.map(x=>x.total?Math.min(x.done,x.total):x.done)),p=tot?Math.round(Math.min(100,dn/tot*100)):0;
+    const all=lcList().filter(x=>x.subject===sj&&x.cls===LC_CLS),A=L.filter(x=>x.subject===sj),tot=sum(all.map(x=>x.total)),dn=sum(all.map(x=>x.total?Math.min(x.done,x.total):x.done)),p=tot?Math.round(Math.min(100,dn/tot*100)):0;
     return `<div class="card"><h3 style="color:${LC_COL[sj]}">${esc(LC_NAME[sj])} <span class="sub">· ${all.length} chapters</span></h3>
      <div class="sub">${dn} of ${tot} lectures done${tot?' ('+p+'%)':''} · ${Math.max(0,tot-dn)} left</div><div class="bar" style="margin:8px 0 12px"><i style="width:${p}%;background:${LC_COL[sj]}"></i></div>
      ${A.length?`<div class="tw"><table><tr><th>Chapter</th><th>Lectures done / total</th><th>Progress</th><th></th></tr>${A.map(lcRow).join('')}</table></div>`:'<div class="sub">No chapters match. Add one above, or change the filters.</div>'}</div>`}).join('');
 }
 function lcStatsHtml(){
-  const L=lcList(),tot=sum(L.map(x=>x.total)),dn=sum(L.map(x=>x.total?Math.min(x.done,x.total):x.done)),h=+(S.settings&&S.settings.lecH)||1.5,left=Math.max(0,tot-dn);
+  const L=lcList().filter(x=>x.cls===LC_CLS),tot=sum(L.map(x=>x.total)),dn=sum(L.map(x=>x.total?Math.min(x.done,x.total):x.done)),h=+(S.settings&&S.settings.lecH)||1.5,left=Math.max(0,tot-dn);
   return `<div class="grid"><div class="card"><div class="sub">Total lectures</div><div class="big">${tot}</div></div><div class="card"><div class="sub">Done</div><div class="big ok">${dn}</div></div><div class="card"><div class="sub">Left</div><div class="big ${left?'bad':''}">${left}</div></div><div class="card"><div class="sub">Progress</div><div class="big">${tot?Math.round(dn/tot*100):0}%</div></div></div>
    <div class="card"><div class="row"><div><label for="lcH">Average length of a lecture (hours)</label><input id="lcH" type="number" min="0.25" max="6" step="0.25" value="${h}" onchange="lcHours(this.value)"></div><div style="grid-column:span 3;align-self:end" class="sub">About <b>${r1(left*h)} hours</b> of lectures left at ${h} h each.</div></div></div>`;
 }
-function vLectures(){
-  lcSeed();const L=lcList(),e0=lcEdit?L.find(x=>x.id===lcEdit)||{}:{};
+function vLectures(cls){
+  if(cls){LC_CLS=cls;lcEdit=null}
+  lcSeed();const AL=lcList(),L=AL.filter(x=>x.cls===LC_CLS),e0=lcEdit?AL.find(x=>x.id===lcEdit)||{}:{},OTH=LC_CLS==='Class 11'?'Class 12':'Class 11';
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const chip=(v,l)=>`<button class="btn s ${lcF.cls===v?'ok':'alt'}" onclick="lcF.cls='${v}';vLectures()">${l}</button>`;
-  $('#app').innerHTML=`<h2>Lectures</h2>
-  <div class="sub" style="margin-bottom:12px">Every chapter with its lectures, for Maths, Physics, Organic, Inorganic and Physical Chemistry. Open a chapter's <b>Lectures</b> list and tick each lecture you finish, or tap +1. Paste a lecture list from your coaching to fill a whole subject at once (box near the bottom). You can also tell DXA AI: "I finished L-05 of Ionic Equilibrium", "Circle has 12 lectures and I finished 5".</div>
+  $('#app').innerHTML=`<h2>${LC_CLS} Lectures</h2>
+  <p style="margin:-4px 0 12px"><button class="btn s alt" onclick="go('${LC_CLS==='Class 11'?'lectures12':'lectures11'}')">Go to ${OTH} lectures \u203a</button></p>
+  <div class="sub" style="margin-bottom:12px">Every ${LC_CLS} chapter with its lectures, for Maths, Physics, Organic, Inorganic and Physical Chemistry. Open a chapter's <b>Lectures</b> list and tick each lecture you finish, or tap +1. Paste a lecture list from your coaching to fill a whole subject at once (box near the bottom). You can also tell DXA AI: "I finished L-05 of Ionic Equilibrium", "Circle has 12 lectures and I finished 5".</div>
   <div id="lcStats">${lcStatsHtml()}</div>
   ${L.length?gCard('Lectures by subject','Done and left.',cv('lc1',230)):''}
   <div class="card"><h3>${lcEdit?'Edit chapter':'Add a chapter'}</h3><form onsubmit="lcSave(event)">
-   <div class="row"><div><label>Subject</label>${sel('lcs',LC_SUBJ.map(x=>[x,LC_NAME[x]]),e0.subject||LC_SUBJ[0])}</div><div><label>Class</label>${sel('lcc',[['Class 11','Class 11'],['Class 12','Class 12']],e0.cls||'Class 11')}</div><div style="grid-column:span 2"><label>Chapter</label><input id="lcn" required maxlength="100" value="${esc(e0.chapter||'')}" placeholder="e.g. Rotational Motion"></div></div>
+   <div class="row"><div><label>Subject</label>${sel('lcs',LC_SUBJ.map(x=>[x,LC_NAME[x]]),e0.subject||LC_SUBJ[0])}</div><div><label>Class</label>${sel('lcc',[['Class 11','Class 11'],['Class 12','Class 12']],e0.cls||LC_CLS)}</div><div style="grid-column:span 2"><label>Chapter</label><input id="lcn" required maxlength="100" value="${esc(e0.chapter||'')}" placeholder="e.g. Rotational Motion"></div></div>
    <div class="row"><div><label>Total lectures</label><input id="lct" type="number" min="0" max="9999" value="${e0.total??0}"></div><div><label>Lectures done</label><input id="lcd" type="number" min="0" max="9999" value="${e0.done??0}"></div><div style="grid-column:span 2"><label>Book or teacher (optional)</label><input id="lcb" value="${esc(e0.book||'')}" placeholder="e.g. N. Awasthi"></div></div>
    <div class="row"><div style="grid-column:span 4"><label>Lecture list (optional): one lecture per line, like L-01 — Definition of Mole</label><textarea id="lcl" rows="5" style="width:100%" placeholder="If you write a list here, the total and done counts come from it.">${esc((e0.lec||[]).map(l=>l.n+' — '+l.t).join('\n'))}</textarea></div></div>
    <div class="row"><div style="grid-column:span 4"><label>Note (optional)</label><input id="lcx" value="${esc(e0.notes||'')}"></div></div>
    <button class="btn ok">${lcEdit?'Update':'Add chapter'}</button> ${lcEdit?'<button type="button" class="btn alt" onclick="lcEdit=null;vLectures()">Cancel</button>':''}</form></div>
-  <div class="card"><div style="margin-bottom:6px"><span class="sub">Class:</span> ${chip('','All')} ${chip('Class 11','Class 11')} ${chip('Class 12','Class 12')}</div>
+  <div class="card">
    <div class="row"><div style="grid-column:span 3"><label for="lcq">Search chapters and lecture titles</label><input id="lcq" type="search" value="${esc(lcF.q)}" placeholder="e.g. Mole, Bohr, pH..." oninput="lcF.q=this.value;document.getElementById('lcList').innerHTML=lcListHtml()"></div>
     <div style="align-self:end"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${lcF.hide?'checked':''} onchange="lcF.hide=this.checked;vLectures()"> Hide finished</label></div></div></div>
   <div id="lcList">${lcListHtml()}</div>
   <div class="card"><h3>Paste a lecture list</h3><div class="sub" style="margin-bottom:8px">Paste the lecture list from your coaching app. It reads lines such as "Mole Concept — 20 lectures" followed by "1. L-01 — Definition of Mole". Chapters that already exist are updated and keep the lectures you ticked; new ones are added.</div>
-   <div class="row"><div><label for="lci">Subject</label><select id="lci"><option value="">Detect from the text</option>${LC_SUBJ.map(x=>`<option value="${esc(x)}">${esc(LC_NAME[x])}</option>`).join('')}</select></div><div><label for="lcj">Class</label><select id="lcj"><option>Class 11</option><option>Class 12</option></select></div></div>
+   <div class="row"><div><label for="lci">Subject</label><select id="lci"><option value="">Detect from the text</option>${LC_SUBJ.map(x=>`<option value="${esc(x)}">${esc(LC_NAME[x])}</option>`).join('')}</select></div><div><label for="lcj">Class</label><select id="lcj"><option ${LC_CLS==='Class 11'?'selected':''}>Class 11</option><option ${LC_CLS==='Class 12'?'selected':''}>Class 12</option></select></div></div>
    <textarea id="lcp" rows="6" style="width:100%;margin-top:8px" placeholder="Physical Chemistry — N. Awasthi&#10;Mole Concept — 20 lectures&#10;1. L-01 — Definition of Mole"></textarea>
    <p style="margin-top:8px"><button class="btn ok" onclick="lcImportUi()">Import lecture list</button></p></div>`;
   if(L.length){const rows=LC_SUBJ.map(sj=>{const a=L.filter(x=>x.subject===sj),t=sum(a.map(x=>x.total)),d=sum(a.map(x=>x.total?Math.min(x.done,x.total):x.done));return {sj,d,left:Math.max(0,t-d)}});
     mk('lc1',{type:'bar',data:{labels:rows.map(r=>LC_NAME[r.sj]),datasets:[{label:'Done',data:rows.map(r=>r.d),backgroundColor:GC.ok},{label:'Left',data:rows.map(r=>r.left),backgroundColor:GC.mut}]},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,title:{display:true,text:'lectures'}}},plugins:{legend:{position:'bottom'}}}})}
 }
 function lcImportUi(){const t=document.getElementById('lcp').value;if(!t.trim())return alert('Paste the lecture list first.');lcImportAll(t,{subject:document.getElementById('lci').value,cls:document.getElementById('lcj').value})}
-function lcRefresh(){const a=document.getElementById('lcList');if(a)a.innerHTML=lcListHtml();const b=document.getElementById('lcStats');if(b)b.innerHTML=lcStatsHtml();if(typeof CH!=='undefined'&&CH.lc1){const L=lcList();const rows=LC_SUBJ.map(sj=>{const q=L.filter(x=>x.subject===sj),t=sum(q.map(x=>x.total)),d=sum(q.map(x=>x.total?Math.min(x.done,x.total):x.done));return {d,left:Math.max(0,t-d)}});CH.lc1.data.datasets[0].data=rows.map(r=>r.d);CH.lc1.data.datasets[1].data=rows.map(r=>r.left);CH.lc1.update()}}
+function lcRefresh(){const a=document.getElementById('lcList');if(a)a.innerHTML=lcListHtml();const b=document.getElementById('lcStats');if(b)b.innerHTML=lcStatsHtml();if(typeof CH!=='undefined'&&CH.lc1){const L=lcList().filter(x=>x.cls===LC_CLS);const rows=LC_SUBJ.map(sj=>{const q=L.filter(x=>x.subject===sj),t=sum(q.map(x=>x.total)),d=sum(q.map(x=>x.total?Math.min(x.done,x.total):x.done));return {d,left:Math.max(0,t-d)}});CH.lc1.data.datasets[0].data=rows.map(r=>r.d);CH.lc1.data.datasets[1].data=rows.map(r=>r.left);CH.lc1.update()}}
 function lcSet(id,k,v){const x=lcList().find(y=>y.id===id);if(!x)return;x[k]=lcN(v);if(x.done>x.total)x.total=x.done;save();vLectures()}
 function lcStep(id,d){
   const x=lcList().find(y=>y.id===id);if(!x)return;
