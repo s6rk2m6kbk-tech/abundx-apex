@@ -1873,24 +1873,36 @@ function coachLiveUpdate(text){
   const paint=()=>{const t=el.querySelector('.lvt');if(t){t.innerHTML=mdLite(text)+'<span class="sub"> \u258D</span>';const near=innerHeight+scrollY>document.documentElement.scrollHeight-220;if(near)scrollTo(0,document.documentElement.scrollHeight)}};
   if(!coachLiveUpdate.last||Date.now()-coachLiveUpdate.last>60){coachLiveUpdate.last=Date.now();paint()}else coachLiveUpdate.t=setTimeout(paint,60);
 }
+/* Asks the Worker. Answers stream in word by word; if streaming stalls or breaks on this device (some mobile networks buffer it), it asks again the plain way and remembers to do that here. */
 async function coachAI(q,att,onText){
   const hist=COACH_CHAT.filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
-  const r=await fetch(COACH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,history:hist,facts:coachSummary(),today:today(),appData:dataDump(),stream:!!onText,attachments:(att||[]).map(a=>({media_type:a.media_type,data:a.data}))})});
-  if(r.ok&&onText&&/event-stream/.test(r.headers.get('content-type')||'')&&r.body){
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin=null;
-    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-      while((i=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,i);buf=buf.slice(i+2);if(!ev.startsWith('data: '))continue;let j;try{j=JSON.parse(ev.slice(6))}catch(e){continue}
-        if(j.t!=null)onText(j.t);else if(j.done)fin=j.done;else if(j.error)throw new Error(j.error)}}
-    if(!fin)throw new Error('The answer was cut off. Please try again.');
+  const mk=stream=>JSON.stringify({question:q,history:hist,facts:coachSummary(),today:today(),appData:dataDump(),stream,attachments:(att||[]).map(a=>({media_type:a.media_type,data:a.data}))});
+  const NS='abundx_nostream';let noStream=false;try{noStream=localStorage.getItem(NS)==='1'}catch(e){}
+  const post=async(stream,ms)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return {r:await fetch(COACH_API,{method:'POST',headers:{'content-type':'application/json'},body:mk(stream),signal:ac.signal}),ac,t}}catch(e){clearTimeout(t);throw e}};
+  const plain=async()=>{
+    let h;try{h=await post(false,120000)}catch(e){throw new Error(e&&e.name==='AbortError'?'DXA AI took too long to answer. Please try again.':'Could not reach DXA AI. Check your connection and try again.')}
+    try{const j=await h.r.json().catch(()=>({}));if(!h.r.ok)throw new Error(j.message||'DXA AI is not available right now.');return j}finally{clearTimeout(h.t)}
+  };
+  if(!onText||noStream)return plain();
+  let h;
+  try{
+    h=await post(true,110000);
+    if(!h.r.ok){const j=await h.r.json().catch(()=>({}));clearTimeout(h.t);const e=new Error(j.message||'DXA AI is not available right now.');e.hard=true;throw e}
+    if(!/event-stream/.test(h.r.headers.get('content-type')||'')||!h.r.body){clearTimeout(h.t);const j=await h.r.json().catch(()=>null);if(j&&j.answer!=null)return j;throw new Error('no stream')}
+    const rd=h.r.body.getReader(),dec=new TextDecoder();let buf='',fin=null,idle;
+    const arm=ms=>{clearTimeout(idle);idle=setTimeout(()=>h.ac.abort(),ms)};arm(25000);
+    try{
+      for(;;){const {done,value}=await rd.read();if(done)break;arm(20000);buf+=dec.decode(value,{stream:true});let k;
+        while((k=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,k);buf=buf.slice(k+2);if(!ev.startsWith('data: '))continue;let j;try{j=JSON.parse(ev.slice(6))}catch(x){continue}
+          if(j.t!=null)onText(j.t);else if(j.done)fin=j.done;else if(j.error){const e=new Error(j.error);e.hard=true;throw e}}}
+    }finally{clearTimeout(idle);clearTimeout(h.t)}
+    if(!fin)throw new Error('cut off');
     return fin;
+  }catch(e){
+    if(e&&e.hard)throw e;
+    try{localStorage.setItem(NS,'1')}catch(x){}
+    return plain();
   }
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.message||'DXA AI is not available right now.');
-  return j;
-}
-function coachRule(q){
-  const m=[['backlog',/backlog|topic|pending|overdue/],['week',/week|how many/],['weak',/weak|worst|lowest|subject/],['flat',/flat|stuck|plateau|improv|why/],['track',/track|target|goal|plan|behind|ahead|expected/],['today',/today|study|next|what should/]].find(([,r])=>r.test(q.toLowerCase()));
-  return m?coachAnswer(m[0],coachFacts()):`I can answer: ${COACH_Q.map(x=>'"'+x[1]+'"').join(', ')}. Try one of the buttons above.`;
 }
 async function coachText(e){
   e.preventDefault();let q=v('coachQ').trim();const out=document.getElementById('coachOut');
