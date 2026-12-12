@@ -1607,7 +1607,7 @@ function snapRestore(id){
   S=JSON.parse(s.data);save();return true;
 }
 function dataDump(){
-  const lim=n=>JSON.stringify(S,(k,v)=>typeof v==='string'&&v.length>n?v.slice(0,n)+'…[cut]':v);
+  const lim=n=>JSON.stringify(S,function(k,v){if(k==='lectures'&&this===S&&Array.isArray(v))return v.map(x=>({id:x.id,subject:x.subject,cls:x.cls,chapter:x.chapter,book:x.book,total:x.total,done:x.done,lec:(x.lec||[]).map(l=>l.n+(l.done?' DONE ':' ')+String(l.t).slice(0,34))}));return typeof v==='string'&&v.length>n?v.slice(0,n)+'…[cut]':v});
   let s=lim(300);if(s.length>100000)s=lim(120);
   if(s.length>100000){const c=JSON.parse(lim(80));if(c.settings)delete c.settings.resources;s=JSON.stringify(c)}
   return s.length>140000?'':s;
@@ -1882,7 +1882,7 @@ async function coachText(e){
     if(!q)q='Please read the attached file(s) and help me with them.';
     const inp=document.getElementById('coachQ');
     coachRender(true,COACH_CHAT.push({role:'user',content:q+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'')}));if(inp)inp.value='';
-    COACH_BUSY=true;try{const a=await coachAI(q,att);COACH_CHAT.push({role:'assistant',content:a.answer,actions:a.actions||[],sources:(a.sources||[]).slice(0,6)});
+    COACH_BUSY=true;try{const a=await coachAI(q,att);try{lcFixActions(a)}catch(e){}COACH_CHAT.push({role:'assistant',content:a.answer,actions:a.actions||[],sources:(a.sources||[]).slice(0,6)});
       if(autoOn()&&!att.length&&!a.webUsed){const mi=COACH_CHAT.length-1;(a.actions||[]).forEach((x,ai)=>{if(['log_questions','delete_questions','edit_data'].includes(x.type))coachConfirm(mi,ai)})}
       coachRender();return}
     catch(err){COACH_CHAT.push({role:'assistant',error:true,content:err.message+' Here is the rule-based answer instead:'});coachRender();out.insertAdjacentHTML('afterbegin','');out.insertAdjacentHTML('beforeend','<div style="margin-top:8px">'+coachRule(q)+'</div>');return}finally{COACH_BUSY=false}
@@ -3601,10 +3601,26 @@ const lcKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const lcSame=(a,b)=>{a=lcKey(a);b=lcKey(b);return a===b||LC_ALIAS.some(g=>g.includes(a)&&g.includes(b))};
 const lcNum=n=>{const m=String(n||'').match(/\d+/);return m?+m[0]:0};
 const lcLn=n=>'L-'+String(n).padStart(2,'0');
+// Chapters you listed with a lecture count but no titles: the count is set now, ticked with +1; paste the titles later to get the per-lecture list.
+function lcEnsure(sj,cls,name,n,alts,book){
+  let x=lcList().find(y=>y.subject===sj&&y.cls===cls&&[name,...(alts||[])].some(a=>lcSame(a,y.chapter)));
+  if(!x){x={id:lcNewId(),subject:sj,cls,chapter:name,total:n,done:0,notes:'',book:book||''};lcList().push(x);return x}
+  x.chapter=name;if(book&&!x.book)x.book=book;
+  if(Array.isArray(x.lec)&&x.lec.length){while(x.lec.length<n)x.lec.push({n:lcLn(x.lec.length+1),t:'(title not listed)',done:false});lcList()}
+  else if(x.total<n)x.total=n;
+  return x;
+}
+function lcAddMissing(){
+  const M='GB Sir',P='PKR Sir',O='SKM Sir',C='Class 11';
+  lcEnsure('Math',C,'Compound Angle and Basic Calculus',16,[],M);lcEnsure('Math',C,'Solution of Triangle',5,[],M);lcEnsure('Math',C,'Determinant',6,[],M);lcEnsure('Math',C,'Conic Section',20,[],M);lcEnsure('Math',C,'Basics of Complex Numbers',3,['Complex Numbers'],M);
+  lcEnsure('Physics',C,'Waves',18,[],P);lcEnsure('Physics',C,'Thermal Physics',30,[],P);
+  lcEnsure('Organic Chemistry',C,'IUPAC (Nomenclature)',15,['Nomenclature','IUPAC','IUPAC Nomenclature and Isomerism'],O);lcEnsure('Organic Chemistry',C,'Structural Isomerism',9,[],O);
+}
 function lcSeed(){
   if(!S.lecSeeded&&!lcList().length){S.lecSeeded=true;let n=0;
     LC_SUBJ.forEach(sj=>LC_SEED[sj].forEach(([cls,names])=>names.forEach(ch=>lcList().push({id:'LC'+String(++n).padStart(3,'0'),subject:sj,cls,chapter:ch,total:0,done:0,notes:''}))));
     if(!window.__VE)save()}
+  if(!S.lecAdd1&&S.lecMa1&&S.lecIn1&&S.lecPh1){S.lecAdd1=true;lcAddMissing();if(!window.__VE)save()}
   if(!S.lecMa1){S.lecMa1=true;lcImportAll(LC_MA_TEXT,{cls:'Class 11'},true);if(!window.__VE)save()}
   if(!S.lecIn1){S.lecIn1=true;lcImportAll(LC_IN_TEXT+'\n\n'+LC_OR_TEXT,{cls:'Class 11'},true);if(!window.__VE)save()}
   if(!S.lecPh1){S.lecPh1=true;lcImportText(LC_PH_TEXT,{subject:'Physics',cls:'Class 11',book:'PKR Sir'},true);if(!window.__VE)save()}
@@ -3680,7 +3696,7 @@ function lcStatsHtml(){
 }
 function vLectures(cls){
   if(cls){LC_CLS=cls;lcEdit=null}
-  lcSeed();const AL=lcList(),L=AL.filter(x=>x.cls===LC_CLS),e0=lcEdit?AL.find(x=>x.id===lcEdit)||{}:{},OTH=LC_CLS==='Class 11'?'Class 12':'Class 11';
+  lcSeed();lcSeed();const AL=lcList(),L=AL.filter(x=>x.cls===LC_CLS),e0=lcEdit?AL.find(x=>x.id===lcEdit)||{}:{},OTH=LC_CLS==='Class 11'?'Class 12':'Class 11';
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   $('#app').innerHTML=`<h2>${LC_CLS} Lectures</h2>
   <p style="margin:-4px 0 12px"><button class="btn s alt" onclick="go('${LC_CLS==='Class 11'?'lectures12':'lectures11'}')">Go to ${OTH} lectures \u203a</button></p>
@@ -3705,6 +3721,87 @@ function vLectures(cls){
     mk('lc1',{type:'bar',data:{labels:rows.map(r=>LC_NAME[r.sj]),datasets:[{label:'Done',data:rows.map(r=>r.d),backgroundColor:GC.ok},{label:'Left',data:rows.map(r=>r.left),backgroundColor:GC.mut}]},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,title:{display:true,text:'lectures'}}},plugins:{legend:{position:'bottom'}}}})}
 }
 function lcImportUi(){const t=document.getElementById('lcp').value;if(!t.trim())return alert('Paste the lecture list first.');lcImportAll(t,{subject:document.getElementById('lci').value,cls:document.getElementById('lcj').value})}
+/* DXA AI lecture changes: the AI sends plain changes (mark, add, remove ...); they are turned into ordinary data edits you confirm and can undo */
+function lcFindChapter(c,W){
+  const q=String(c.chapter||'').trim();if(!q)return {err:'no chapter name'};
+  let L=W.filter(x=>(!c.subject||x.subject===c.subject)&&(!c.cls||x.cls===c.cls));
+  let m=L.filter(x=>lcSame(x.chapter,q));if(!m.length){const k=lcKey(q);m=L.filter(x=>lcKey(x.chapter).includes(k)||(k.length>3&&k.includes(lcKey(x.chapter))))}
+  if(m.length>1){const e=m.filter(x=>lcKey(x.chapter)===lcKey(q));if(e.length===1)m=e}
+  if(!m.length)return {err:'no chapter called "'+q+'"'};
+  if(m.length>1)return {err:'"'+q+'" matches several chapters ('+m.slice(0,4).map(x=>x.subject+' '+x.cls+' '+x.chapter).join('; ')+')'};
+  return {x:m[0]};
+}
+function lcIdx(c,x){
+  const n=x.lec.length,set=new Set();
+  if(c.all)for(let i=0;i<n;i++)set.add(i);
+  if(c.from||c.to){const a=Math.max(1,+c.from||1),b=Math.min(n,+c.to||n);for(let i=a;i<=b;i++)set.add(i-1)}
+  (c.lectures||[]).forEach(v=>{const k=lcNum(v);if(k>=1&&k<=n)set.add(k-1);else{const j=x.lec.findIndex(l=>lcKey(l.t).includes(lcKey(v))&&lcKey(v).length>3);if(j>=0)set.add(j)}});
+  return [...set].sort((a,b)=>a-b);
+}
+function lcChangesToOps(changes){
+  const base=lcList(),W=JSON.parse(JSON.stringify(base)),orig=new Map(base.map(x=>[x.id,JSON.stringify(x)])),errs=[],added=[],removed=new Set();
+  let next=W.reduce((m,x)=>Math.max(m,+String(x.id).slice(2)||0),0);
+  const lines=[];
+  (Array.isArray(changes)?changes:[]).slice(0,30).forEach(c=>{
+    if(!c||typeof c!=='object')return;const act=c.action;
+    if(act==='add_chapter'){
+      const nm=String(c.chapter||'').trim().slice(0,100);if(!nm||!LC_SUBJ.includes(c.subject)){errs.push('add chapter needs a name and one of the five subjects');return}
+      const titles=(Array.isArray(c.titles)?c.titles:[]).map(t=>String(t).trim().slice(0,200)).filter(Boolean),lec=titles.map((t,i)=>({n:lcLn(i+1),t,done:false}));
+      const x={id:'LC'+String(++next).padStart(3,'0'),subject:c.subject,cls:c.cls==='Class 12'?'Class 12':'Class 11',chapter:nm,total:lec.length||lcN(c.total),done:0,notes:String(c.notes||'').slice(0,200),book:String(c.book||'').slice(0,60),lec};
+      W.push(x);added.push(x.id);lines.push('add '+nm);return;
+    }
+    const f=lcFindChapter(c,W);if(f.err){errs.push(f.err);return}const x=f.x,has=Array.isArray(x.lec)&&x.lec.length;
+    if(act==='remove_chapter'){removed.add(x.id);lines.push('remove '+x.chapter);return}
+    if(act==='update_chapter'){const s0=c.set||{};
+      if(typeof s0.chapter==='string'&&s0.chapter.trim())x.chapter=s0.chapter.trim().slice(0,100);
+      if(LC_SUBJ.includes(s0.subject))x.subject=s0.subject;if(s0.cls==='Class 11'||s0.cls==='Class 12')x.cls=s0.cls;
+      if(typeof s0.book==='string')x.book=s0.book.slice(0,60);if(typeof s0.notes==='string')x.notes=s0.notes.slice(0,200);
+      if(s0.total!=null&&!has)x.total=lcN(s0.total);if(s0.done!=null&&!has)x.done=lcN(s0.done);if(!has&&x.done>x.total)x.total=x.done;
+      lines.push('edit '+x.chapter);return;
+    }
+    if(act==='mark'){
+      const v=c.done!==false;
+      if(has){const ix=lcIdx(c,x);if(!ix.length){errs.push('no matching lectures in '+x.chapter);return}ix.forEach(i=>x.lec[i].done=v);lines.push((v?'mark done ':'mark not done ')+ix.length+' in '+x.chapter)}
+      else{if(c.all)x.done=v?x.total:0;else if(c.count!=null)x.done=lcN(c.count);else if(c.add!=null)x.done=Math.max(0,x.done+Math.floor(+c.add||0)*(v?1:-1));else{errs.push(x.chapter+' has no lecture list: say how many are done');return}
+        if(x.done>x.total)x.total=x.done;lines.push('set '+x.chapter+' to '+x.done+' of '+x.total)}
+      return;
+    }
+    if(act==='add_lectures'){
+      const titles=(Array.isArray(c.titles)?c.titles:[]).map(t=>String(t).trim().slice(0,200)).filter(Boolean),k=titles.length||Math.floor(+c.add||0);if(!k){errs.push('no lectures to add to '+x.chapter);return}
+      if(has||titles.length){x.lec=x.lec||[];let n=x.lec.reduce((m,l)=>Math.max(m,lcNum(l.n)),0);
+        if(!has&&x.total){for(let i=0;i<x.total;i++)x.lec.push({n:lcLn(++n),t:'(title not listed)',done:i<x.done})}
+        (titles.length?titles:Array.from({length:k},()=>'(title not listed)')).forEach(t=>x.lec.push({n:lcLn(++n),t,done:false}))}
+      else x.total+=k;
+      lines.push('add '+k+' to '+x.chapter);return;
+    }
+    if(act==='remove_lectures'){
+      if(!has){errs.push(x.chapter+' has no lecture list: change its total instead');return}
+      const ix=lcIdx(c,x);if(!ix.length){errs.push('no matching lectures in '+x.chapter);return}x.lec=x.lec.filter((l,i)=>!ix.includes(i));lines.push('remove '+ix.length+' from '+x.chapter);return;
+    }
+    errs.push('unknown lecture action '+act);
+  });
+  const ops=[];
+  W.forEach(x=>{
+    if(removed.has(x.id)||added.includes(x.id))return;
+    if(JSON.stringify(x)!==orig.get(x.id)){const has=Array.isArray(x.lec)&&x.lec.length;if(has){x.total=x.lec.length;x.done=x.lec.filter(l=>l.done).length}
+      ops.push({op:'update_where',path:'lectures',where:{id:x.id},set:{subject:x.subject,cls:x.cls,chapter:x.chapter,book:x.book||'',notes:x.notes||'',total:x.total,done:x.done,lec:x.lec||[]}})}
+  });
+  W.filter(x=>added.includes(x.id)&&!removed.has(x.id)).forEach(x=>{if(x.lec&&x.lec.length){x.total=x.lec.length;x.done=0}ops.push({op:'push',path:'lectures',value:x})});
+  [...removed].filter(id=>!added.includes(id)).forEach(id=>ops.push({op:'remove_where',path:'lectures',where:{id}}));
+  return {ops,errs,lines};
+}
+function lcFixActions(a){
+  if(!a||!Array.isArray(a.actions))return;
+  const out=[],notes=[];
+  a.actions.forEach(x=>{
+    if(x.type!=='edit_lectures'){out.push(x);return}
+    try{lcSeed()}catch(e){}
+    const r=lcChangesToOps(x.changes);
+    if(r.ops.length)out.push({type:'edit_data',summary:(x.summary||'Lectures: '+r.lines.join(', ')).slice(0,300),ops:r.ops});
+    if(r.errs.length)notes.push('I could not do this part: '+r.errs.join('; ')+'.');
+  });
+  a.actions=out;if(notes.length)a.answer=(a.answer||'')+'\n\n'+notes.join('\n');
+}
 function lcRefresh(){const a=document.getElementById('lcList');if(a)a.innerHTML=lcListHtml();const b=document.getElementById('lcStats');if(b)b.innerHTML=lcStatsHtml();if(typeof CH!=='undefined'&&CH.lc1){const L=lcList().filter(x=>x.cls===LC_CLS);const rows=LC_SUBJ.map(sj=>{const q=L.filter(x=>x.subject===sj),t=sum(q.map(x=>x.total)),d=sum(q.map(x=>x.total?Math.min(x.done,x.total):x.done));return {d,left:Math.max(0,t-d)}});CH.lc1.data.datasets[0].data=rows.map(r=>r.d);CH.lc1.data.datasets[1].data=rows.map(r=>r.left);CH.lc1.update()}}
 function lcSet(id,k,v){const x=lcList().find(y=>y.id===id);if(!x)return;x[k]=lcN(v);if(x.done>x.total)x.total=x.done;save();vLectures()}
 function lcStep(id,d){
